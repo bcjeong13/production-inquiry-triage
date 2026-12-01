@@ -1,0 +1,651 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI 생산업무 문의 자동 분류 시스템</title>
+<style>
+:root{
+  --ink:#1d1a17; --ink2:#4a443d; --muted:#8a8178; --line:#e4ded5;
+  --paper:#faf8f5; --card:#fff;
+  --brand:#0f6b4f; --brand2:#0a5540; --soft:#e7f2ed; --softline:#c9e0d6;
+  --urgent:#c0392b; --high:#d98016; --normal:#2a6fb5; --low:#7a7a7a;
+  --warn:#fff6e6; --warnline:#f0c986; --warnink:#8a5a06;
+  --r:14px; --sh:0 1px 2px rgba(29,26,23,.05), 0 10px 30px rgba(29,26,23,.05);
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{
+  margin:0; background:var(--paper); color:var(--ink);
+  font:16px/1.75 "Pretendard","Malgun Gothic","맑은 고딕",-apple-system,"Apple SD Gothic Neo","Segoe UI",sans-serif;
+  -webkit-text-size-adjust:100%;
+}
+.wrap{max-width:860px;margin:0 auto;padding:0 20px}
+
+/* hero */
+.hero{background:linear-gradient(170deg,#0f6b4f 0%,#0a4a38 100%);color:#fff;padding:52px 0 44px}
+.hero .wrap{max-width:860px}
+.eyebrow{font-size:12.5px;letter-spacing:.14em;text-transform:uppercase;color:#a6d3c2;font-weight:700;margin:0 0 14px}
+h1{font-size:34px;line-height:1.3;margin:0 0 14px;letter-spacing:-.6px;font-weight:800}
+.lede{font-size:17px;color:#d7ebe3;margin:0 0 26px;max-width:62ch}
+.meta{display:flex;flex-wrap:wrap;gap:8px}
+.meta span{font-size:12.5px;background:rgba(255,255,255,.13);border:1px solid rgba(255,255,255,.2);padding:5px 11px;border-radius:999px}
+
+/* sections */
+section{padding:44px 0;border-bottom:1px solid var(--line)}
+section:last-of-type{border-bottom:0}
+.num{display:inline-block;font-size:12px;font-weight:800;letter-spacing:.1em;color:var(--brand);background:var(--soft);
+     border:1px solid var(--softline);padding:4px 10px;border-radius:999px;margin-bottom:14px}
+h2{font-size:23px;margin:0 0 12px;letter-spacing:-.4px;font-weight:800}
+h3{font-size:16px;margin:26px 0 8px;font-weight:700}
+p{margin:0 0 14px;color:var(--ink2)}
+strong{color:var(--ink);font-weight:700}
+ul{margin:0 0 14px;padding-left:20px;color:var(--ink2)}
+li{margin:5px 0}
+.small{font-size:13.5px;color:var(--muted)}
+
+.callout{background:var(--card);border:1px solid var(--line);border-left:3px solid var(--brand);
+         border-radius:0 10px 10px 0;padding:14px 18px;margin:18px 0;font-size:15px}
+.callout.warn{border-left-color:var(--warnline);background:var(--warn);color:var(--warnink)}
+
+table{width:100%;border-collapse:collapse;font-size:14px;margin:14px 0 18px;background:var(--card);
+      border:1px solid var(--line);border-radius:10px;overflow:hidden}
+th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+th{background:#f6f3ef;font-weight:700;font-size:13px;color:var(--ink2)}
+tr:last-child td{border-bottom:0}
+td code{font:12.5px ui-monospace,Consolas,monospace;background:#f3f0eb;padding:1px 5px;border-radius:4px;color:var(--brand2)}
+.ok{color:var(--brand);font-weight:700}
+
+/* flow */
+.flow{display:flex;gap:8px;flex-wrap:wrap;margin:18px 0 6px}
+.step{flex:1 1 150px;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:13px 14px}
+.step b{display:block;font-size:12px;color:var(--brand);letter-spacing:.05em;margin-bottom:4px}
+.step span{font-size:13.5px;color:var(--ink2);line-height:1.5}
+.step.human{border-color:var(--softline);background:var(--soft)}
+
+/* demo */
+.demo{background:var(--card);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--sh);padding:22px;margin:20px 0}
+.demo-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:16px}
+.demo-head h3{margin:0;font-size:17px}
+.live{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:700;color:var(--brand2);
+      background:var(--soft);border:1px solid var(--softline);padding:4px 10px;border-radius:999px}
+.live i{width:7px;height:7px;border-radius:50%;background:var(--brand);display:inline-block;animation:pulse 1.8s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.3}}
+label.lbl{display:block;font-size:13px;font-weight:700;color:var(--ink2);margin-bottom:6px}
+textarea{width:100%;min-height:110px;padding:13px 14px;font:inherit;font-size:15.5px;color:var(--ink);
+         border:1px solid var(--line);border-radius:10px;background:#fff;resize:vertical}
+textarea:focus{outline:2px solid var(--brand);outline-offset:-1px}
+.samples{display:flex;flex-wrap:wrap;gap:7px;margin:12px 0 14px}
+.samples button{font:inherit;font-size:13px;cursor:pointer;background:var(--soft);border:1px solid var(--softline);
+                color:var(--brand2);padding:7px 12px;border-radius:999px}
+.samples button:hover{background:#d9ebe3}
+.run{font:inherit;font-weight:700;cursor:pointer;background:var(--brand);color:#fff;border:0;
+     padding:13px 24px;border-radius:10px;font-size:15px}
+.run:hover{background:var(--brand2)}
+.err{color:var(--urgent);font-weight:600;font-size:14px;margin:10px 0 0}
+
+#out{margin-top:20px;padding-top:20px;border-top:1px dashed var(--line)}
+.banner{border-radius:10px;padding:12px 15px;font-size:14px;margin-bottom:16px;
+        background:var(--warn);border:1px solid var(--warnline);color:var(--warnink)}
+.banner.good{background:var(--soft);border-color:var(--softline);color:var(--brand2)}
+.rgrid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.rcell{background:#fcfbf9;border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+.rcell.full{grid-column:1/-1}
+.rcell .k{font-size:11.5px;font-weight:800;letter-spacing:.06em;color:var(--muted);text-transform:uppercase;margin-bottom:5px}
+.rcell .v{font-size:15px;font-weight:600;color:var(--ink);line-height:1.5}
+.rcell .v.n{color:var(--muted);font-weight:500;font-style:italic}
+.rcell .sub{font-size:12.5px;color:var(--muted);margin-top:5px;line-height:1.55;font-weight:400}
+.pri{display:inline-block;padding:3px 11px;border-radius:999px;font-weight:800;font-size:14px;color:#fff}
+.pri.긴급{background:var(--urgent)} .pri.높음{background:var(--high)}
+.pri.보통{background:var(--normal)} .pri.낮음{background:var(--low)}
+.tags{display:flex;flex-wrap:wrap;gap:5px;margin-top:3px}
+.tg{font-size:12px;background:var(--soft);border:1px solid var(--softline);color:var(--brand2);
+    padding:3px 9px;border-radius:999px;font-weight:600}
+.rcell ul{margin:4px 0 0;padding-left:17px;font-size:13.5px;color:var(--ink2);font-weight:400}
+.rcell ul.w li{color:var(--warnink)}
+.bar{height:8px;background:#eceae4;border-radius:999px;overflow:hidden;margin:7px 0 4px}
+.bar i{display:block;height:100%;background:var(--brand);border-radius:999px;transition:width .5s}
+details.json{margin-top:14px}
+details.json summary{cursor:pointer;font-size:13px;font-weight:700;color:var(--ink2)}
+pre{overflow:auto;font:12px/1.6 ui-monospace,Consolas,monospace;background:#22201d;color:#e9e4dc;
+    padding:14px;border-radius:10px;margin-top:10px}
+
+footer{padding:34px 0 60px;color:var(--muted);font-size:13.5px}
+footer a{color:var(--brand2)}
+@media(max-width:700px){
+  h1{font-size:26px} .hero{padding:40px 0 34px} .lede{font-size:16px}
+  .rgrid{grid-template-columns:1fr} .demo{padding:17px} section{padding:34px 0}
+  table{font-size:13px} th,td{padding:8px 9px}
+}
+
+/* ── 데모 우선 레이아웃 ── */
+.hero{padding:44px 0 38px}
+.demo{margin:-26px 0 26px;position:relative;z-index:2}
+.guide{font-size:14px;color:var(--ink2);margin:0 0 10px}
+.runrow{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-top:4px}
+.basis{font-size:13px;color:var(--muted)}
+.basis b{color:var(--ink2)}
+.samples{margin:0 0 18px}
+
+.brief{padding:10px 0 0;border:0}
+.brief h2{font-size:18px;margin:0 0 12px}
+.brief details{background:var(--card);border:1px solid var(--line);border-radius:10px;margin-bottom:9px;overflow:hidden}
+.brief summary{cursor:pointer;padding:14px 17px;font-weight:700;font-size:15px;list-style:none;
+               display:flex;align-items:center;justify-content:space-between;gap:10px}
+.brief summary::-webkit-details-marker{display:none}
+.brief summary::after{content:"+";color:var(--brand);font-weight:800;font-size:19px;line-height:1;flex:none}
+.brief details[open] summary::after{content:"2"}
+.brief details[open] summary{border-bottom:1px solid var(--line);background:#fcfbf9}
+.dbody{padding:15px 17px 4px}
+.dbody p{font-size:14.5px}
+.dbody ul{font-size:14.5px}
+.dbody .note{background:var(--warn);border:1px solid var(--warnline);color:var(--warnink);
+             border-radius:9px;padding:11px 14px;font-size:14px}
+footer{padding:26px 0 54px}
+@media(max-width:700px){ .demo{margin:-18px 0 22px} .hero{padding:34px 0 30px} }
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <div class="wrap">
+    <p class="eyebrow">최종 프로젝트 · AI 활용 과정</p>
+    <h1>AI 생산업무 문의 자동 분류 시스템</h1>
+    <p class="lede">생산 관련 문의를 평소 말투로 적으면
+      <strong style="color:#fff">유형 · 우선순위 · 담당 부서 · 완료 희망일</strong>을 자동으로 정리합니다.
+      사람이 검토하고 승인한 뒤에만 사내 Monday 보드에 등록합니다.</p>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <div class="demo">
+    <div class="demo-head">
+      <h3>문의 입력</h3>
+      <span class="live"><i></i>실제로 동작합니다</span>
+    </div>
+
+    <p class="guide">아래 <strong>예시 버튼</strong>을 눌러보세요. 직접 입력하셔도 됩니다.</p>
+    <div class="samples" id="smp"></div>
+
+    <label class="lbl" for="t">문의 내용</label>
+    <textarea id="t" placeholder="예) 내일 고구마말랭이 생산 예정인데 원물 입고가 늦어질 것 같습니다. 생산 일정 조정이 필요합니다."></textarea>
+
+    <div class="runrow">
+      <button class="run" id="go">문의 분석하기</button>
+      <span class="basis">기준 날짜 <b id="today"></b></span>
+    </div>
+    <p class="err" id="er" hidden></p>
+
+    <div id="out" hidden></div>
+  </div>
+
+  <section class="brief">
+    <h2>이 도구에 대해</h2>
+
+    <details>
+      <summary>어떤 문제를 풀고 있나</summary>
+      <div class="dbody">
+        <p>생산 요청이 카카오톡·전화·현장 구두·메신저로 제각각 들어옵니다.
+          이걸 받은 생산기획팀이 사내 Monday 보드에 매번 손으로 옮겨 적습니다.
+          옮길 때마다 사람이 판단해야 하는 것이 네 가지입니다.</p>
+        <ul>
+          <li><strong>어느 그룹인가</strong> — 보드에 운영 중인 분류 그룹 8개 중 하나</li>
+          <li><strong>우선순위는</strong> — 긴급 / 높음 / 보통 / 낮음</li>
+          <li><strong>담당 부서는</strong> — 생산기획 / 생산팀 / 품질팀 / 구매팀 / 물류팀</li>
+          <li><strong>완료 희망일은</strong> — "다음 주 수요일", "내일", "다음 달"을 날짜로 환산</li>
+        </ul>
+        <p>자주 반복되고, 분류가 틀려도 보드에서 그룹만 옮기면 되는 일이라
+          <strong>자동화를 처음 적용해보기 적당한 업무</strong>라고 봤습니다.</p>
+      </div>
+    </details>
+
+    <details>
+      <summary>만들면서 지킨 세 가지</summary>
+      <div class="dbody">
+        <p><strong>① 확정하지 않습니다.</strong> 분석이 끝나도 아무 일도 일어나지 않습니다.
+          모든 항목을 고칠 수 있고, 승인 버튼을 눌러야 등록됩니다. 같은 문의를 두 번 등록하지 못하게 막아 뒀습니다.</p>
+        <p><strong>② 날짜를 지어내지 않습니다.</strong> "다음 달"처럼 특정할 수 없는 표현은
+          그럴듯한 날짜를 채우는 대신 <strong>비워 두고 되묻습니다.</strong>
+          (위 데모에서 '샘플 택배' 예시로 확인할 수 있습니다.)</p>
+        <p><strong>③ 사람 이름을 추측하지 않습니다.</strong> 담당자 칸은 기본적으로 비워 둡니다.
+          잘못된 사람에게 업무가 배정되는 것이 비어 있는 것보다 나쁘기 때문입니다.</p>
+        <p class="note">우선순위도 비슷합니다. <strong>"급합니다"라는 말만으로는 긴급으로 올리지 않습니다.</strong>
+          실제 생산 영향과 요청 시점을 함께 봅니다. ('표현만 급한 요청' 예시)</p>
+      </div>
+    </details>
+
+    <details>
+      <summary>어떻게 만들었나</summary>
+      <div class="dbody">
+        <p>Python(FastAPI) 서버 + 웹 화면으로 만들었고, 운영 중인 Monday 보드의 구조를
+          <strong>API로 조회해서</strong> 실제 컬럼에 매핑했습니다. 컬럼 ID를 추측하면 조용히 엉뚱한 칸에
+          들어가기 때문에 조회한 값만 씁니다. 보드에 전용 컬럼이 없는 값은 버리지 않고 상세내용 본문에 정리해 넣습니다.</p>
+        <p><strong>LLM은 쓰지 않았습니다.</strong> 생산 문의는 쓰이는 단어가 어느 정도 정해져 있어서
+          (원물·입고·실링·샘플·택배·불량) 규칙만으로 테스트 시나리오를 전부 통과했습니다.
+          AI 호출 코드는 만들어 두되 켜지 않았고, 현장에서 한두 주 돌려보고 판단할 계획입니다.</p>
+        <p>테스트 23개로 판단 기준을 고정해 뒀습니다. 그 과정에서
+          <strong>"포장기"에 "장기"가 부분일치</strong>해 설비 고장 문의가 "장기 검토 건"으로 분류되며
+          우선순위가 낮음으로 떨어지는 버그를 찾아 고쳤습니다.</p>
+      </div>
+    </details>
+
+    <details>
+      <summary>다음에 할 것</summary>
+      <div class="dbody">
+        <ul>
+          <li>현장에서 돌려보고 규칙이 못 잡는 문의 빈도 측정 → 필요하면 그때 AI 연결</li>
+          <li>API 토큰 연결해서 승인 후 실제 등록까지 이어보기</li>
+          <li>부서별 담당자 매핑 확정 (팀 합의 필요)</li>
+          <li>보드에 없는 분류 2개(생산계획·일정 / 원부자재·납기) 그룹 신설 검토</li>
+        </ul>
+      </div>
+    </details>
+  </section>
+
+  <footer>
+    <p>데모는 분류 엔진을 브라우저로 옮긴 것이고, 실제 앱은 같은 로직이 서버에서 동작합니다.
+      이 페이지에는 실제 사원 명단과 사내 식별 정보가 들어 있지 않습니다.</p>
+  </footer>
+</main>
+
+<script>
+/* ────────────────────────────────────────────────────────────
+   분류 엔진 — Python 규칙 엔진을 데모용으로 포팅
+   ──────────────────────────────────────────────────────────── */
+
+const CATS = [
+  {id:'group_mm91ht12', name:'긴급&샘플 생산요청', dept:'생산기획 + 생산팀',
+   group:'긴급&샘플 생산요청(생산기획팀 & 생산팀) 최소 2일전 요청 必',
+   kw:['긴급','생산 중단','라인 정지','가동 중단','당일 생산','즉시','오늘 생산']},
+  {id:'group_mm91vnv8', name:'샘플 생산 및 테스트 요청', dept:'생산팀',
+   group:'샘플 생산 및 테스트 요청 : 원물, 부자재 등 (생산팀) >> 택배출고 물류팀',
+   kw:['샘플','시제품','시료','테스트','시험 생산','소량 생산','택배','발송','보내주세요','시험포장']},
+  {id:'group_mm91accr', name:'신제품 개발 및 제품 사양 검토', dept:'생산기획 + 생산팀',
+   group:'신제품 개발 및 제품 사양 검토 (생산팀 & 생산기획팀)',
+   kw:['신제품','신규 제품','개발','제품 사양','규격','배합','레시피','생산 가능 여부','제조 조건','스펙']},
+  {id:'group_mm91fk55', name:'품질·불량 및 개선', dept:'품질팀',
+   group:'품질·불량 및 개선 (생산팀 & 생산기획팀)',
+   kw:['불량','품질','클레임','컴플레인','이물','변색','곰팡이','누액','검사','생산실적','규격 이탈','공정 이상']},
+  {id:'group_mm914sgn', name:'생산현장 내 방문일정', dept:'품질팀',
+   group:'생산현장 내 방문일정 (품질 or 외부관리자)',
+   kw:['방문','실사','감사','견학','입회','외부 관리자','점검 방문','현장 방문']},
+  {id:'group_mm9cna6b', name:'행사관련 일정 및 수량 협의', dept:'생산기획',
+   group:'행사관련 일정 및 수량 협의 등 (생산기획팀)',
+   kw:['행사','프로모션','이벤트','특판','명절','박람회','라이브','방송','공동구매']},
+  {id:'group_mm91a1kg', name:'기계·설비 및 현장 개선', dept:'생산팀',
+   group:'기계·설비 및 현장 개선 (생산팀)',
+   kw:['기계','설비','포장기','실링','컨베이어','금형','노즐','고장','수리','교체','작업환경','현장 개선','소음','누수']},
+  {id:'group_mm91c8jz', name:'기타 생산 관련 요청', dept:'담당자 확인 필요',
+   group:'기타 생산 관련 요청 (반품 후 재생산, 수출 생산요청 등)',
+   kw:['반품','재생산','수출','날인','스티커','라벨']},
+];
+
+const TAGS = [
+  {n:'신제품 개발/제품 사양', kw:['신제품','신규 제품','개발','사양','규격','배합','레시피','생산 가능 여부','제조 조건']},
+  {n:'샘플/테스트',          kw:['샘플','시제품','시료','테스트','시험','소량']},
+  {n:'생산계획·일정',        kw:['생산일정','생산 일정','일정 조정','일정 변경','생산수량','생산 수량','생산계획','생산 계획','스케줄','생산 예정','일정 협의','증산','감산'], noGroup:true},
+  {n:'원부자재·납기',        kw:['원물','부자재','원부자재','자재','재고','입고','납기','납품','발주','부족','소요량','수급'], noGroup:true},
+  {n:'기계·설비/현장개선',   kw:['기계','설비','포장기','실링','컨베이어','고장','수리','작업환경','현장 개선']},
+  {n:'품질·불량',            kw:['불량','품질','클레임','컴플레인','이물','검사','생산실적']},
+  {n:'택배/출고',            kw:['택배','발송','출고','배송','수령']},
+  {n:'행사/프로모션',        kw:['행사','프로모션','특판','명절','박람회']},
+  {n:'현장방문',             kw:['방문','실사','감사','견학','입회']},
+];
+
+const PREP = {
+  '샘플/테스트':['샘플 사양(규격·수량·포장 형태) 확정','원물·부자재 준비 가능 여부 확인','생산 라인/일정 가용 확인'],
+  '택배/출고':['수령처 주소·수령인·연락처 확인','출고 희망일 확인(물류팀 협조)'],
+  '신제품 개발/제품 사양':['제품 규격·배합(레시피) 확정','생산 가능 여부 및 제조 조건 검토','원물 확보 가능성 확인'],
+  '생산계획·일정':['희망 생산일·생산 수량 확정','해당 일자 라인 가용 여부 확인','관련 부서 일정 조정'],
+  '원부자재·납기':['품목명·필요 수량·필요일 확정','현재 재고 및 입고 예정일 확인','구매팀 발주 필요 여부 확인'],
+  '기계·설비/현장개선':['설비명·호기·설치 위치 확인','증상 발생 시점 및 재현 조건 확인','대체 가동/수리 일정 확인'],
+  '품질·불량':['해당 생산일자·LOT 번호 확보','불량 발생 수량·비율 확인','현품(불량품)·사진 확보'],
+  '현장방문':['방문 일시·인원·소속 확인','출입 및 위생 절차 안내'],
+  '행사/프로모션':['행사 일정·필요 수량 확정','포장 사양(행사용) 확인'],
+};
+
+const STOP=['생산 중단','생산중단','라인 정지','라인정지','가동 중단','가동중단','멈췄','멈춤','전량 폐기','출하 중단','납품 불가'];
+const SAFETY=['안전','사고','다쳤','다침','부상','누출','화재','감전'];
+const TODAYW=['오늘','금일','당일'];
+const URGENT=['급합니다','급해','급한','긴급','시급','빨리','서둘'];
+const LOWW=['참고','참고용','검토만','장기','추후','아이디어','여유','천천히'];
+const DELAY=['지연','늦어','늦을','밀려','미뤄','차질','부족','결품','미입고'];
+const PRODW=['생산','작업','포장','출고','라인'];
+const ONGOING=['계속','지속','반복','자꾸','여전히'];
+const STOPWORD=new Set(['신규','신제품','추가','기존','전체','해당','당일','오늘','내일','모레','다음','이번','금일','우리','저희','일부','현재','관련','제품','원물']);
+
+const WD=['월','화','수','목','금','토','일'];
+const WDI={'월':0,'화':1,'수':2,'목':3,'금':4,'토':5,'일':6};
+const AMB=[
+  ['다음 주',"'다음 주'만 적혀 있어 정확한 날짜를 알 수 없습니다. 희망 요일(또는 날짜)을 알려주세요."],
+  ['다음주',"'다음 주'만 적혀 있어 정확한 날짜를 알 수 없습니다. 희망 요일(또는 날짜)을 알려주세요."],
+  ['차주',"'차주'만 적혀 있어 정확한 날짜를 알 수 없습니다. 희망 요일을 알려주세요."],
+  ['다음 달',"'다음 달'만 적혀 있어 정확한 날짜를 알 수 없습니다. 희망 날짜(또는 상·중·하순)를 알려주세요."],
+  ['다음달',"'다음 달'만 적혀 있어 정확한 날짜를 알 수 없습니다. 희망 날짜(또는 상·중·하순)를 알려주세요."],
+  ['내달',"'내달'만 적혀 있어 정확한 날짜를 알 수 없습니다. 희망 날짜를 알려주세요."],
+  ['이번 주',"'이번 주'만 적혀 있어 정확한 날짜를 알 수 없습니다. 희망 요일을 알려주세요."],
+  ['이번주',"'이번 주'만 적혀 있어 정확한 날짜를 알 수 없습니다. 희망 요일을 알려주세요."],
+  ['주말',"'주말'은 토/일 중 어느 날인지 알 수 없습니다. 희망 날짜를 알려주세요."],
+  ['조만간',"'조만간'은 날짜를 특정할 수 없습니다. 완료 희망일을 알려주세요."],
+  ['가급적 빨리',"'가급적 빨리'는 날짜를 특정할 수 없습니다. 완료 희망일을 알려주세요."],
+  ['최대한 빨리',"'최대한 빨리'는 날짜를 특정할 수 없습니다. 완료 희망일을 알려주세요."],
+  ['추후',"'추후'는 날짜를 특정할 수 없습니다. 완료 희망일을 알려주세요."],
+];
+
+const isHan = c => !!c && c >= '가' && c <= '힣';
+const hits  = (t,ws) => ws.filter(w => t.includes(w));
+/* 한글 경계 검사 — '포장기'의 '장기' 같은 오탐을 막는다 */
+function hitsStrict(t, ws){
+  return ws.filter(w=>{
+    let i = t.indexOf(w);
+    while(i !== -1){
+      if(!isHan(t[i-1]) && !isHan(t[i+w.length])) return true;
+      i = t.indexOf(w, i+1);
+    }
+    return false;
+  });
+}
+const iso = d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+const lab = d => `${iso(d)} (${WD[(d.getDay()+6)%7]})`;
+const addD = (d,n) => { const x=new Date(d); x.setDate(x.getDate()+n); return x; };
+
+function bizDays(target, base){
+  if(target < base) return -bizDays(base, target);
+  let n=0, cur=new Date(base);
+  while(iso(cur) < iso(target)){ cur=addD(cur,1); const w=cur.getDay(); if(w!==0&&w!==6) n++; }
+  return n;
+}
+
+function resolveDate(text, base){
+  const R = (date,expression,clarification,rule)=>({date,expression,clarification,rule,base:iso(base)});
+  let m;
+
+  if((m = text.match(/(20\d{2})[-./]\s*(\d{1,2})[-./]\s*(\d{1,2})/)))
+    return R(new Date(+m[1],+m[2]-1,+m[3]), m[0], null, '본문에 명시된 날짜');
+
+  if((m = text.match(/(\d{1,2})\s*월\s*(\d{1,2})\s*일/))){
+    for(const y of [base.getFullYear(), base.getFullYear()+1]){
+      const c = new Date(y, +m[1]-1, +m[2]);
+      if(iso(c) >= iso(base))
+        return R(c, m[0], null, '본문에 명시된 날짜' + (y===base.getFullYear()?'':` (연도 미기재 → ${y}년으로 해석)`));
+    }
+  }
+
+  for(const [w,dd,desc] of [['오늘',0,'오늘'],['금일',0,'오늘'],['내일',1,'+1일'],['명일',1,'+1일'],
+                            ['익일',1,'+1일'],['모레',2,'+2일'],['글피',3,'+3일']]){
+    if(text.includes(w)){
+      const t = addD(base,dd);
+      return R(t, w, null, `기준일 ${lab(base)} 기준 '${w}' = ${desc} → ${lab(t)}`);
+    }
+  }
+
+  if((m = text.match(/(\d+)\s*일\s*(?:후|뒤|내)/))){
+    const t = addD(base,+m[1]);
+    return R(t, m[0], null, `기준일 ${lab(base)} + ${m[1]}일 → ${lab(t)}`);
+  }
+  if((m = text.match(/(\d+)\s*주\s*(?:후|뒤|내)/))){
+    const t = addD(base,+m[1]*7);
+    return R(t, m[0], null, `기준일 ${lab(base)} + ${m[1]}주 → ${lab(t)}`);
+  }
+
+  if((m = text.match(/(다다음|다음|차|이번|금)\s*주\s*(?:([월화수목금토일])\s*요일)?/)) && m[2]){
+    const off = {'다다음':14,'다음':7,'차':7,'이번':0,'금':0}[m[1]];
+    const mon = addD(base, -((base.getDay()+6)%7));
+    const t = addD(mon, off + WDI[m[2]]);
+    return R(t, m[0].trim(), null,
+      `기준일 ${lab(base)} → 그 주 월요일 ${lab(mon)} + ${off}일 + ${m[2]}요일 = ${lab(t)}`);
+  }
+
+  if((m = text.match(/(?:다음\s*달|다음달|내달|차월)\s*(\d{1,2})\s*일/))){
+    const t = new Date(base.getFullYear(), base.getMonth()+1, +m[1]);
+    return R(t, m[0], null, `기준일 ${lab(base)} 의 다음 달 ${m[1]}일 → ${lab(t)}`);
+  }
+  if(/월말|이번\s*달\s*말|말일/.test(text)){
+    const t = new Date(base.getFullYear(), base.getMonth()+1, 0);
+    return R(t, '월말', null, `기준일 ${lab(base)} 의 해당 월 말일 → ${lab(t)}`);
+  }
+
+  if((m = text.match(/([월화수목금토일])\s*요일/))){
+    let d = (WDI[m[1]] - (base.getDay()+6)%7 + 7) % 7; if(d===0) d=7;
+    const t = addD(base,d);
+    return R(t, m[0], null, `기준일 ${lab(base)} 이후 가장 가까운 ${m[1]}요일 → ${lab(t)} ('이번 주/다음 주'가 없어 가장 가까운 날로 계산)`);
+  }
+
+  for(const [w,q] of AMB) if(text.includes(w)) return R(null, w, q, null);
+  return R(null, null, null, null);
+}
+
+function priority(text, due, base, tags){
+  const stop=hits(text,STOP), safe=hitsStrict(text,SAFETY), today=hitsStrict(text,TODAYW),
+        urg=hitsStrict(text,URGENT), low=hitsStrict(text,LOWW), del=hitsStrict(text,DELAY),
+        prod=hitsStrict(text,PRODW), on=hitsStrict(text,ONGOING);
+
+  if(stop.length)  return ['긴급', `생산 중단에 해당하는 표현('${stop[0]}')이 있어 즉시 조치가 필요합니다.`];
+  if(safe.length)  return ['긴급', `안전 관련 표현('${safe[0]}')이 있어 즉시 확인이 필요합니다.`];
+  if(today.length && prod.length) return ['긴급', `'${today[0]}' 생산에 영향을 주는 요청입니다.`];
+
+  if(due.date){
+    const b = bizDays(due.date, base);
+    const when = `완료 희망일 ${lab(due.date)} (기준일 ${due.base}, 영업일 ${b}일)`;
+    if(b<=0) return ['긴급', `${when} — 이미 당일이거나 기한이 지났습니다.`];
+    if(b<=1) return (prod.length||del.length)
+      ? ['긴급', `${when} — 임박한 생산 일정에 직접 영향을 줍니다.`]
+      : ['높음', `${when} — 1영업일 내 조치가 필요합니다.`];
+    if(b<=2) return ['높음', `${when} — 2영업일 내 조치가 필요합니다.`];
+    if(b<=5 && del.length) return ['높음', `${when} — 납기·입고 지연 요소가 있어 가까운 일정에 영향을 줍니다.`];
+    if(b<=5) return ['보통', `${when} — 통상 처리 기간 내 요청입니다.`];
+    if(low.length) return ['낮음', `${when} — 참고·장기 검토 성격의 요청입니다.`];
+    return ['보통', `${when} — 계획된 요청으로 통상 순서대로 처리 가능합니다.`];
+  }
+
+  if(on.length && (tags.includes('품질·불량')||tags.includes('기계·설비/현장개선')) && prod.length)
+    return ['높음', `불량·설비 이상이 '${on[0]}' 발생하는 상황으로 생산이 진행되는 동안 손실이 누적됩니다. 1~2영업일 내 현장 확인이 필요합니다.`];
+  if(del.length && prod.length)
+    return ['높음', `지연 표현('${del[0]}')이 생산과 함께 언급되어 가까운 일정에 영향을 줄 수 있습니다. 구체적 일자 확인이 필요합니다.`];
+  if(urg.length)
+    return ['보통', `'${urg[0]}' 표현은 있으나 실제 생산 영향과 희망 시점이 확인되지 않아 표현만으로 긴급으로 올리지 않았습니다. 영향·희망일 확인 후 재조정이 필요합니다.`];
+  if(low.length)
+    return ['낮음', `'${low[0]}' 성격의 참고·검토 요청으로 긴급성이 낮습니다.`];
+  if(tags.includes('원부자재·납기'))
+    return ['보통', '재고·납기 확인 요청이며 필요일이 명시되지 않아 확인 전까지 보통으로 둡니다.'];
+  return ['보통', '즉시 조치가 필요한 표현이나 임박한 일정이 확인되지 않아 일반 문의로 판단했습니다.'];
+}
+
+const TITLE_KIND = {
+  '긴급&샘플 생산요청':'긴급 생산 요청', '샘플 생산 및 테스트 요청':'샘플 생산/테스트 요청',
+  '신제품 개발 및 제품 사양 검토':'신제품 사양 검토', '품질·불량 및 개선':'품질·불량 확인',
+  '생산현장 내 방문일정':'현장 방문 일정', '행사관련 일정 및 수량 협의':'행사 일정·수량 협의',
+  '기계·설비 및 현장 개선':'설비·현장 개선', '기타 생산 관련 요청':'생산 관련 요청',
+};
+
+function analyze(text, base){
+  text = text.trim();
+
+  // 주 분류
+  let best=null, bestHit=[];
+  for(const c of CATS){
+    const h = hits(text, c.kw);
+    if(!best || h.length > bestHit.length){ best=c; bestHit=h; }
+  }
+  if(bestHit.length === 0) best = CATS.find(c=>c.id==='group_mm91c8jz');
+
+  // 보조 태그
+  const tags=[]; let tagKw=[];
+  for(const t of TAGS){ const h=hits(text,t.kw); if(h.length){ tags.push(t.n); tagKw=tagKw.concat(h); } }
+
+  const due = resolveDate(text, base);
+
+  // 전용 그룹이 없는 유형 처리
+  let note=null;
+  if(best.id==='group_mm91c8jz' && (tags.includes('생산계획·일정')||tags.includes('원부자재·납기'))){
+    const b = due.date ? bizDays(due.date, base) : null;
+    if(b !== null && b <= 2){
+      best = CATS.find(c=>c.id==='group_mm91ht12');
+      note = "'생산계획·일정 / 원부자재·납기' 전용 그룹이 보드에 없습니다. 일정이 2영업일 내로 임박해 '긴급&샘플 생산요청' 그룹으로 접수했습니다. 그룹 확인이 필요합니다.";
+    } else {
+      note = "'생산계획·일정 / 원부자재·납기' 전용 그룹이 보드에 없어 '기타 생산 관련 요청' 으로 접수했습니다. 그룹 확인이 필요합니다.";
+    }
+  }
+
+  // 제품/품목
+  let prod=null, guessed=false;
+  const pm = text.match(/([가-힣A-Za-z0-9]{2,12})\s*(?:신규\s*제품|신제품|생산|샘플|제품|포장|출고)/);
+  if(pm && !STOPWORD.has(pm[1]) && !/^\d+$/.test(pm[1])){ prod = pm[1]; guessed = true; }
+
+  const [pri, reason] = priority(text, due, base, tags);
+
+  // 담당 부서
+  let dept = best.dept;
+  if(tags.includes('기계·설비/현장개선') && tags.includes('품질·불량')) dept='관련 부서 공동';
+  else if(tags.includes('택배/출고') && tags.includes('샘플/테스트')) dept='생산팀';
+  else if(tags.includes('원부자재·납기') && (best.id==='group_mm91c8jz'||best.id==='group_mm91ht12')) dept='생산기획';
+
+  // 누락 정보 / 확인 질문
+  const miss=[], qs=[];
+  if(!prod){ miss.push('제품/품목명'); qs.push('어떤 제품(품목)에 대한 요청인지 알려주세요.'); }
+  else if(guessed){ miss.push(`제품/품목 '${prod}' 는 본문에서 추정한 값 — 확인 필요`); qs.push(`제품/품목이 '${prod}' 맞는지 확인해주세요.`); }
+  miss.push('요청자'); qs.push('요청자(성명)를 알려주세요.');
+  if(!/\d+\s*(개|박스|ea|EA|kg|KG|g|톤|포|봉|세트|팩)/.test(text) &&
+     ['샘플/테스트','생산계획·일정','원부자재·납기','행사/프로모션'].some(t=>tags.includes(t))){
+    miss.push('수량'); qs.push('필요 수량을 알려주세요.');
+  }
+  if(due.clarification) qs.push(due.clarification);
+  else if(!due.date && !due.expression){ miss.push('완료 희망일'); qs.push('완료 희망일(또는 희망 생산일)을 알려주세요.'); }
+  if(tags.includes('택배/출고') && !/주소|수령|배송지|받는|도로명/.test(text)){
+    miss.push('수령처 주소·수령인·연락처'); qs.push('샘플 수령처 주소와 수령인·연락처를 알려주세요.');
+  }
+  if(tags.includes('품질·불량') && !/LOT|lot|로트|생산일|제조일/.test(text)){
+    miss.push('해당 생산일자/LOT'); qs.push('불량이 발생한 생산일자 또는 LOT 번호를 알려주세요.');
+  }
+  if(tags.includes('기계·설비/현장개선') && !/호기|\d+\s*호|라인\s*\d+/.test(text)){
+    miss.push('설비 호기/설치 위치'); qs.push('해당 설비의 호기(또는 설치 위치)를 알려주세요.');
+  }
+  if(tags.includes('원부자재·납기')) qs.push('구매팀 발주 요청이 필요한 건인지 확인이 필요합니다.');
+
+  // 준비사항
+  let preps=[];
+  tags.forEach(t => { if(PREP[t]) preps = preps.concat(PREP[t]); });
+  if(best.id==='group_mm91ht12') preps.unshift('긴급·샘플 생산요청은 최소 2일 전 요청이 원칙 — 가능 여부 즉시 확인 필요');
+  if(!preps.length) preps = ['요청 내용 확인 후 담당 부서 배정'];
+  preps = [...new Set(preps)].slice(0,6);
+
+  // 신뢰도
+  let conf = 0.40 + Math.min(bestHit.length,3)*0.10 + Math.min(tags.length,3)*0.05;
+  if(due.date) conf += 0.05;
+  if(best.id==='group_mm91c8jz') conf -= 0.15;
+  if(guessed) conf -= 0.05;
+  conf = Math.round(Math.max(0.1, Math.min(0.85, conf))*100)/100;
+
+  const sum = [`${prod||'품목 미확인'} 관련 ${best.name} 문의`];
+  if(due.date) sum.push(`완료 희망일 ${iso(due.date)}`);
+  else if(due.expression) sum.push(`희망 시점 '${due.expression}' (확인 필요)`);
+  if(miss.length) sum.push(`확인 필요 ${miss.length}건`);
+
+  return {
+    task_title:`[${TITLE_KIND[best.name]}] ${prod||'품목 확인 필요'}`,
+    category:best.name, group_id:best.id, group_title:best.group,
+    secondary_tags:tags, summary:sum.join(' · '), original_request:text,
+    product_or_item:prod, recommended_department:dept, recommended_assignee:null,
+    priority:pri, priority_reason:reason,
+    requested_due_date: due.date ? iso(due.date) : null,
+    date_expression:due.expression, date_clarification:due.clarification,
+    date_rule:due.rule, date_base:due.base,
+    required_preparations:preps, missing_information:[...new Set(miss)],
+    follow_up_questions:[...new Set(qs)],
+    confidence:conf, needs_human_review:true, group_note:note,
+  };
+}
+
+/* ──────────────────────────── 화면 ──────────────────────────── */
+
+const SAMPLES = [
+  ['신제품 테스트 (상대 날짜)','병아리콩 신규 제품 생산 테스트를 다음 주 수요일에 진행하고 싶습니다. 원물 준비와 생산 가능 여부를 확인해주세요.'],
+  ['생산 일정 조정 (긴급)','내일 고구마말랭이 생산 예정인데 원물 입고가 늦어질 것 같습니다. 생산 일정 조정이 필요합니다.'],
+  ['설비 이상 + 불량','포장기 실링 상태가 불안정하고 작업 중 불량이 계속 발생합니다.'],
+  ['샘플 택배 (날짜 모호)','다음 달 신규 제품 샘플 10개를 만들어 택배로 보내주세요.'],
+  ['정보 부족','원물 재고가 부족한 것 같은데 확인 부탁합니다.'],
+  ['표현만 급한 요청','급합니다. 포장 사양 관련해서 확인 좀 부탁드립니다.'],
+];
+
+const $ = s => document.querySelector(s);
+const esc = v => (v==null?'':String(v)).replace(/[&<>"']/g, c =>
+  ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+const BASE = new Date();
+$('#today').textContent = lab(BASE);
+
+$('#smp').innerHTML = SAMPLES.map((s,i)=>`<button type="button" data-i="${i}">${esc(s[0])}</button>`).join('');
+$('#smp').addEventListener('click', e => {
+  const b = e.target.closest('button'); if(!b) return;
+  $('#t').value = SAMPLES[+b.dataset.i][1];
+  $('#er').hidden = true;
+  run();
+});
+
+$('#go').addEventListener('click', run);
+$('#t').addEventListener('input', ()=>{ $('#er').hidden = true; });
+
+function cell(k, v, sub, cls){
+  const empty = (v===null || v===undefined || v==='');
+  return `<div class="rcell ${cls||''}">
+    <div class="k">${esc(k)}</div>
+    <div class="v ${empty?'n':''}">${empty?'비어 있음 (확인 필요)':v}</div>
+    ${sub?`<div class="sub">${sub}</div>`:''}</div>`;
+}
+const list = (items, w) => items.length
+  ? `<ul class="${w?'w':''}">${items.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`
+  : '<div class="sub">해당 없음</div>';
+
+function run(){
+  const text = $('#t').value.trim();
+  if(!text){
+    $('#er').textContent = '문의 내용을 입력해야 분석할 수 있습니다.';
+    $('#er').hidden = false;
+    $('#out').hidden = true;
+    return;
+  }
+  const r = analyze(text, BASE);
+
+  const dateSub = [
+    `기준 날짜 <b>${esc(r.date_base)}</b>`,
+    r.date_expression ? `표현: "<b>${esc(r.date_expression)}</b>"` : '',
+    r.date_rule ? `계산: ${esc(r.date_rule)}` : '',
+    r.date_clarification ? `<b>확인 필요:</b> ${esc(r.date_clarification)}` : '',
+    (!r.requested_due_date && !r.date_clarification && !r.date_expression) ? '본문에 일정 표현이 없어 비워 두었습니다.' : '',
+  ].filter(Boolean).join('<br>');
+
+  $('#out').innerHTML = `
+    <div class="banner">
+      <b>사람 검토가 필요한 건입니다.</b> 실제 앱에서는 아래 항목을 모두 수정할 수 있고,
+      승인 버튼을 눌러야 Monday 에 등록됩니다.${r.missing_information.length?` 확인 필요 ${r.missing_information.length}건.`:''}
+    </div>
+    <div class="rgrid">
+      ${cell('업무명', esc(r.task_title), null, 'full')}
+      ${cell('문의 유형 (주 분류)', esc(r.category), 'Monday 그룹: ' + esc(r.group_title))}
+      ${cell('보조 태그', r.secondary_tags.length
+          ? `<div class="tags">${r.secondary_tags.map(t=>`<span class="tg">${esc(t)}</span>`).join('')}</div>` : '')}
+      ${cell('요약', esc(r.summary), null, 'full')}
+      ${cell('제품 / 품목', r.product_or_item ? esc(r.product_or_item) : '',
+             r.product_or_item ? '본문에서 추정 — 확인 필요' : '본문에서 품목을 찾지 못했습니다')}
+      ${cell('추천 담당 부서', esc(r.recommended_department))}
+      ${cell('우선순위', `<span class="pri ${esc(r.priority)}">${esc(r.priority)}</span>`, esc(r.priority_reason), 'full')}
+      ${cell('완료 희망일', r.requested_due_date ? esc(r.requested_due_date) : '', dateSub)}
+      ${cell('추천 담당자', '', '담당자 매핑이 확인되기 전까지 이름을 추측하지 않습니다')}
+      ${cell('필요한 준비사항', list(r.required_preparations), null, 'full')}
+      ${cell('추가 확인 정보', list(r.missing_information, true), null, 'full')}
+      ${cell('요청자 확인 질문', list(r.follow_up_questions), null, 'full')}
+      <div class="rcell full">
+        <div class="k">신뢰도 (규칙 기반 추정)</div>
+        <div class="bar"><i style="width:${Math.round(r.confidence*100)}%"></i></div>
+        <div class="sub">${r.confidence.toFixed(2)} — 0.75 미만이면 자동으로 '사람 검토 필요'로 올립니다.
+          ${r.group_note ? '<br><b>그룹 메모:</b> ' + esc(r.group_note) : ''}</div>
+      </div>
+    </div>
+    <details class="json"><summary>구조화된 JSON 보기 (실제로 Monday 에 넘어가는 값)</summary>
+      <pre>${esc(JSON.stringify(r, null, 2))}</pre></details>`;
+  $('#out').hidden = false;
+}
+</script>
+</body>
+</html>
